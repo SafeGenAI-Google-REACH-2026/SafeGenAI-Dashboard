@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SafeGenAI</title>
+<meta name="description" content="A practical guide to using AI safely: five rules, the risks to watch for, and a quick check-up. By five Hampton University students.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="js/icons.js" defer></script>
+<script src="js/data.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="app"></div>
+<div id="map" class="m-hidden">
+  <button class="fp" data-mapopen></button>
+  <div class="fm">
+    <div class="bar"><span>Risk map</span><button data-mapmin aria-label="Hide risk map">Hide</button></div>
+    <div class="plot"><div class="yl"><span class="short">often →</span><span class="full">More often →</span></div>
+      <div class="sq"><div class="gl"></div><div class="adots" id="adots"></div><div class="dot" id="mdot"></div></div>
+      <div class="xl"><span class="short">severe →</span><span class="full">More severe →</span></div></div>
+    <div class="cap" id="mcap"></div>
+  </div>
+</div>
+<div class="sr-only" id="live" aria-live="polite" aria-atomic="true"></div>
+<div id="flow" role="dialog" aria-modal="true" aria-labelledby="flowh"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</body>
+</html>
