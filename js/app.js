@@ -12,7 +12,12 @@ const lbl=(arr,k)=>arr.find(a=>a[0]===k)[1];
 
 /* ============ state ============ */
 const params=new URLSearchParams(location.search);
-const S={tab:params.get("tab")==="risks"?"risks":"home",f:{scen:new Set(),aud:new Set()},seen:false,fstep:0,
+// each group's site: its name, logo and tabs, plus the filled button at the end of the tabs
+const SITES={
+  safegenai:{name:"SafeGenAI",logo:()=>LOGO,tabs:[["home","Home"],["risks","Risks"]],cta:`<button class="ckbtn" data-ck aria-haspopup="dialog">Check-up</button>`},
+  promptwise:{name:"PromptWise",logo:()=>PWLOGO,tabs:[["home","Home"],["learn","Learn"],["practice","Practice"]],cta:`<button class="ckbtn" data-pwbuild aria-haspopup="dialog">Builder</button>`}};
+const site0=SITES[params.get("site")]?params.get("site"):"safegenai";
+const S={site:site0,tab:SITES[site0].tabs.some(([k])=>k===params.get("tab"))?params.get("tab"):"home",f:{scen:new Set(),aud:new Set()},seen:false,fstep:0,
   sel:null,map:"pill",mapPrev:"pill",corner:"br",big:false,ck:{step:-1,ans:{},who:null},trustDone:false};
 const match=r=>(!S.f.scen.size||r.scen.some(s=>S.f.scen.has(s)))&&(!S.f.aud.size||r.aud.some(a=>S.f.aud.has(a)));
 const count=()=>RISKS.filter(match).length;
@@ -50,27 +55,29 @@ function movePill(old){const p=document.querySelector(".tpill"),on=document.quer
 addEventListener("resize",()=>movePill(null));
 // the tabs are measured with the fallback font on a first visit; re-measure once Figtree arrives
 if(document.fonts){document.fonts.ready.then(()=>movePill(null));document.fonts.addEventListener("loadingdone",()=>movePill(null))}
-function reveal(){if(RM)return;S.seenSec=S.seenSec||new Set();
+function reveal(){if(RM)return;S.seenSec=S.seenSec||{};const seen=S.seenSec[S.site+":"+S.tab]=S.seenSec[S.site+":"+S.tab]||new Set();
   const secs=[...document.querySelectorAll("main .sec")];
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);e.target.classList.add("in");S.seenSec.add(secs.indexOf(e.target))}),{threshold:.12,rootMargin:"0px 0px -6% 0px"});
-  secs.forEach((x,i)=>{if(S.seenSec.has(i))return;x.classList.add("rv");io.observe(x)})}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);e.target.classList.add("in");seen.add(secs.indexOf(e.target))}),{threshold:.12,rootMargin:"0px 0px -6% 0px"});
+  secs.forEach((x,i)=>{if(seen.has(i))return;x.classList.add("rv");io.observe(x)})}
 function wireHome(){
   const r3=document.getElementById("r3"),rn=document.getElementById("r3nav");
   if(r3&&rn){const rd=[...rn.querySelectorAll(".tdots i")],rb=rn.querySelectorAll(".navb"),w=()=>r3.querySelector(".c").offsetWidth+14;
     const sync=()=>{const i=Math.max(0,Math.min(rd.length-1,Math.round(r3.scrollLeft/w())));rd.forEach((d,k)=>d.classList.toggle("on",k===i));rb[0].disabled=i===0;rb[1].disabled=i===rd.length-1};
     r3.addEventListener("scroll",()=>requestAnimationFrame(sync),{passive:true});rd.forEach((d,k)=>d.onclick=()=>r3.scrollTo({left:k*w(),behavior:RM?"auto":"smooth"}));sync()}
   // team: the bubbles wave, swell, then shrink away; only after they've gone do the cards pop in
+  // each site remembers its own "already played" flags
+  const tk=S.site==="promptwise"?"pwTeamDone":"teamDone";
   const tw=document.querySelector(".teamwrap");
-  if(tw&&!S.teamDone&&!RM){const st=tw.querySelector(".tstack"),tm=tw.querySelector(".team");
-    const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();S.teamDone=true;
+  if(tw&&!S[tk]&&!RM){const st=tw.querySelector(".tstack"),tm=tw.querySelector(".team");
+    const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();S[tk]=true;
       setTimeout(()=>st.classList.add("wave"),500);             // a beat to breathe, then a wave across the faces
       setTimeout(()=>st.classList.add("swell"),500+1250);       // as the last face lands, swell gently
       setTimeout(()=>st.classList.add("out"),500+1250+420);     // then shrink away, picking up speed
       setTimeout(()=>tm.classList.remove("pre"),500+1250+420+220); // cards start while the last of it fades
       setTimeout(()=>st.classList.add("gone"),500+1250+420+320)},{threshold:.3});io.observe(tw)}
   else if(tw)tw.querySelector(".tstack").classList.add("gone");
-  const tr=document.getElementById("trust");
-  if(tr&&!S.trustDone){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();S.trustDone=true;tr.querySelectorAll(".row").forEach((row,i)=>setTimeout(()=>row.classList.add("done"),350+i*550))}},{threshold:.6});io.observe(tr)}
+  const tr=document.getElementById("trust"),trk=tr&&tr.dataset.k||"trustDone";
+  if(tr&&!S[trk]){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();S[trk]=true;tr.querySelectorAll(".row").forEach((row,i)=>setTimeout(()=>row.classList.add("done"),350+i*550))}},{threshold:.6});io.observe(tr)}
   const tour=document.getElementById("tour");if(!tour)return;
   const cards=[...tour.querySelectorAll(".tcard")],dots=[...tour.querySelectorAll(".tdots i")];let cur=-1;
   const mc=tour.querySelector(".mapcard");let seen=false,bt;
@@ -220,12 +227,15 @@ function render(){
   const y=scrollY;
   const oldTiles={};document.querySelectorAll(".tile[data-risk]").forEach(t=>oldTiles[t.dataset.risk]=t.getBoundingClientRect());
   const op=document.querySelector(".tpill"),oldPill=op&&op.style.transform?{t:op.style.transform,w:op.style.width}:null;
-  document.getElementById("app").innerHTML=`<header class="top"><div class="topin"><div class="groups"><button class="side" data-soon="SecureData" aria-label="SecureData, coming soon">${ic("lock")}SecureData</button><button class="logo" data-tab="home" aria-label="SafeGenAI home">${LOGO}SafeGenAI</button><button class="side" data-soon="PromptWise" aria-label="PromptWise, coming soon">${ic("lock")}PromptWise</button></div><nav class="tabs" aria-label="Main"><i class="tpill" aria-hidden="true"></i>${[["home","Home"],["risks","Risks"]].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''}>${l}</button>`).join("")}<button class="ckbtn" data-ck aria-haspopup="dialog">Check-up</button></nav></div></header>
-  <main id="main" tabindex="-1">${S.tab==="risks"?Risks():Home()}</main>`;
+  // the open site sits in the middle; the other group sites sit either side
+  const cur=SITES[S.site],other=S.site==="promptwise"?"safegenai":"promptwise";
+  document.getElementById("app").innerHTML=`<header class="top"><div class="topin"><div class="groups"><button class="side" data-soon="SecureData" aria-label="SecureData, coming soon">${ic("lock")}SecureData</button><button class="logo" data-tab="home" aria-label="${cur.name} home">${cur.logo()}${cur.name}</button><button class="side go" data-site="${other}">${SITES[other].logo()}${SITES[other].name}</button></div><nav class="tabs" aria-label="Main"><i class="tpill" aria-hidden="true"></i>${cur.tabs.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''}>${l}</button>`).join("")}${cur.cta}</nav></div></header>
+  <main id="main" tabindex="-1">${S.site==="promptwise"?(S.tab==="learn"?PWLearn():S.tab==="practice"?PWPractice():PWHome()):S.tab==="risks"?Risks():Home()}</main>`;
+  document.title=S.site==="promptwise"?"PromptWise":"SafeGenAI";
   scrollTo(0,y);
   
   document.documentElement.style.setProperty("--hh",headerH()+"px");
-  const u=new URL(location);u.searchParams.set("tab",S.tab);history.replaceState(null,"",u);
+  const u=new URL(location);if(S.site==="safegenai")u.searchParams.delete("site");else u.searchParams.set("site",S.site);u.searchParams.set("tab",S.tab);history.replaceState(null,"",u);
   if(S.tab==="home")wireHome();
   movePill(oldPill);
   if(!RM&&Object.keys(oldTiles).length)document.querySelectorAll(".tile[data-risk]").forEach(t=>{const o=oldTiles[t.dataset.risk];
@@ -233,13 +243,19 @@ function render(){
     t.style.transition="none";t.style.transform=`translate(${dx}px,${dy}px)`;t.offsetWidth;t.style.transition="transform .45s cubic-bezier(.22,1,.36,1)";t.style.transform="";
     t.addEventListener("transitionend",()=>{t.style.transition="";},{once:true})});
   if(S.popKey){const c=document.querySelector(`.chip[data-tog="${S.popKey}"]`);if(c&&!RM)c.classList.add("pop");S.popKey=null}
-  if(S.tab==="home"){S.heroDone=true;reveal()}
+  if(S.tab==="home"){S[S.site==="promptwise"?"pwHeroDone":"heroDone"]=true}
+  if(S.tab==="home"||S.site==="promptwise")reveal();
   syncMap();
-  if(S.tab==="risks"&&!S.seen&&!document.getElementById("flow").classList.contains("on")){const f=document.getElementById("flow");f.classList.add("fade");f.offsetHeight;S.fstep=0;openFlow(0)}
+  if(S.site==="safegenai"&&S.tab==="risks"&&!S.seen&&!document.getElementById("flow").classList.contains("on")){const f=document.getElementById("flow");f.classList.add("fade");f.offsetHeight;S.fstep=0;openFlow(0)}
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(pwClick(t,d))return;
   if(d.soon){soon(t)}
+  else if(d.site){S.site=d.site;S.tab="home";closeSheet();render();scrollTo(0,0)}
+  // jump from a SafeGenAI risk to the matching PromptWise section: data-go="site:tab:sectionId"
+  else if(d.go){const[s,tb,id]=d.go.split(":");S.site=s;S.tab=tb;closeSheet();render();
+    const el=document.getElementById(id);scrollTo({top:el?el.getBoundingClientRect().top+scrollY-headerH()-12:0,behavior:"auto"})}
   else if(d.tab!==undefined){S.tab=d.tab;closeSheet();render();scrollTo(0,0)}
   else if(d.tstep){const c=[...document.querySelectorAll(".tcard")].findIndex(x=>x.classList.contains("on"));tourGo(c+ +d.tstep)}
   else if(d.risk)openRisk(d.risk);
