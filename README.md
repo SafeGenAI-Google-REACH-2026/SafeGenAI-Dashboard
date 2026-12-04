@@ -3,6 +3,8 @@
 A practical guide to using AI safely: five rules, the risks to watch for, and a quick check-up.
 Made by five Hampton University students for Google REACH 2026.
 
+Live site: https://safegenai-google-reach-2026.github.io/SafeGenAI-Dashboard/
+
 ## Run it
 
 It's a static site with no build step. Serve the folder and open it:
