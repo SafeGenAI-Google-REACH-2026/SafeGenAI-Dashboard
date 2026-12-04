@@ -199,7 +199,7 @@ function openRisk(id){const r=R[id];S.sel=id;
   // keep the one map element alive across risk switches so its dot slides to the new spot
   if(MAP.parentElement!==document.body)document.body.appendChild(MAP);
   openSheet(`<div class="grab"></div><div class="mapslot" id="mapslot"></div><p class="muted small maphint">Tap another dot to switch risks</p><div style="display:flex;gap:12px;align-items:center;margin:4px 0 10px">${ricon(r)}<div><div class="muted small">${band(r)[0]} concern</div><h2 style="margin:0;font-size:26px">${r.name}</h2></div></div>
-  <p style="margin:0 0 8px">${r.plain}</p>${meters(r)}<div class="kv"><div><b>Watch for</b>${r.signs}</div><div><b>What to do</b>${r.act}</div><div><b>Affects most</b>${r.who}</div></div>`,"risk",true);
+  <p style="margin:0 0 8px">${r.plain}</p>${meters(r)}<div class="kv"><div><b>Watch for</b>${r.signs}</div><div><b>What to do</b>${r.act}</div><div><b>Affects most</b>${r.who}</div></div>${r.pw?`<button class="pwlink" data-go="promptwise:${r.pw[0]}">${PWLOGO}<span><small class="muted">On PromptWise</small>${r.pw[1]}</span>${ic("arrow")}</button>`:""}`,"risk",true);
   document.getElementById("mapslot").appendChild(MAP);MAP.removeAttribute("style");MAP.className="m-sheet m-static";
   requestAnimationFrame(setDot);
 }

@@ -557,4 +557,10 @@ h1[tabindex], h2[tabindex], h3[tabindex]{outline:none}
 .bprev{margin-top:14px;background:var(--soft);border-radius:16px;padding:12px 14px}
 .bprev pre{margin:6px 0 0;white-space:pre-wrap;font:15px/1.5 var(--fb)}
 .sheetfoot>div{display:flex;gap:4px}
+/* from a SafeGenAI risk to PromptWise */
+.pwlink{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:0;border-radius:16px;background:var(--soft);padding:12px 14px;text-align:left;font-weight:700;color:var(--ink)}
+.pwlink>svg:first-child{width:28px;height:28px;flex:none}
+.pwlink span{flex:1;display:flex;flex-direction:column}
+.pwlink small{font-weight:600;font-size:12px}
+.pwlink svg.i{color:var(--brand)}
 @media (prefers-reduced-motion:reduce){.reveal{animation:none!important}}
