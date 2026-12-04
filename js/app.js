@@ -48,6 +48,8 @@ function movePill(old){const p=document.querySelector(".tpill"),on=document.quer
   const set=()=>{p.style.width=on.offsetWidth+"px";p.style.transform=`translateX(${on.offsetLeft}px)`};
   if(old&&!RM){p.style.transition="none";p.style.transform=old.t;p.style.width=old.w;p.offsetWidth;p.style.transition="";requestAnimationFrame(set)}else{p.style.transition="none";set();p.offsetWidth;p.style.transition=""}}
 addEventListener("resize",()=>movePill(null));
+// the tabs are measured with the fallback font on a first visit; re-measure once Figtree arrives
+if(document.fonts){document.fonts.ready.then(()=>movePill(null));document.fonts.addEventListener("loadingdone",()=>movePill(null))}
 function reveal(){if(RM)return;S.seenSec=S.seenSec||new Set();
   const secs=[...document.querySelectorAll("main .sec")];
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);e.target.classList.add("in");S.seenSec.add(secs.indexOf(e.target))}),{threshold:.12,rootMargin:"0px 0px -6% 0px"});
