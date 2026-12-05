@@ -222,15 +222,13 @@ function Project(){return `<div class="wrap" style="max-width:900px"><div class=
   <section class="sec"><h2>Paper</h2><div class="slot" style="min-height:160px">Paper PDF + abstract</div></section><section class="sec"><h2>Presentation</h2><div class="slot" style="aspect-ratio:16/9">Slides</div></section>
   <section class="sec"><h2>Outreach</h2><div class="slot" style="min-height:200px">Event photos</div></section></div>`}
 
-/* switching group sites: the names shuffle into their new places and the page slides in from the tapped side */
+/* switching group sites: only the names in the header move; the page itself swaps instantly */
 function swapNames(old,to){if(RM)return;const ease="cubic-bezier(.3,1.25,.45,1)";
-  const from=old[to],dir=from?Math.sign(from.left+from.width/2-innerWidth/2)||1:1;
   document.querySelectorAll(".groups [data-key]").forEach(b=>{const o=old[b.dataset.key];if(!o)return;const n=b.getBoundingClientRect();
     const dx=(o.left+o.width/2)-(n.left+n.width/2),dy=(o.top+o.height/2)-(n.top+n.height/2),sc=o.fs/parseFloat(getComputedStyle(b).fontSize);if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
     // the site you picked arcs over the top into the middle; the one it replaces dips under on its way out
     const up=b.dataset.key===to,lift=up?-10:6;b.style.zIndex=up?2:1;b.style.position="relative";
-    b.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc})`},{transform:`translate(${dx/2}px,${dy/2+lift}px) scale(${up?1.08:.92})`,offset:.45},{transform:"none"}],{duration:520,easing:ease}).onfinish=()=>{b.style.zIndex="";b.style.position=""}});
-  document.getElementById("main").animate([{opacity:0,transform:`translateX(${dir*28}px)`},{opacity:1,transform:"none"}],{duration:380,easing:"cubic-bezier(.22,1,.36,1)"})}
+    b.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc})`},{transform:`translate(${dx/2}px,${dy/2+lift}px) scale(${up?1.08:.92})`,offset:.45},{transform:"none"}],{duration:520,easing:ease}).onfinish=()=>{b.style.zIndex="";b.style.position=""}});}
 
 /* ============ render + events ============ */
 function render(){
@@ -248,14 +246,16 @@ function render(){
   document.documentElement.style.setProperty("--hh",headerH()+"px");
   const u=new URL(location);if(S.site==="safegenai")u.searchParams.delete("site");else u.searchParams.set("site",S.site);u.searchParams.set("tab",S.tab);history.replaceState(null,"",u);
   if(S.tab==="home")wireHome();
-  movePill(oldPill);
-  if(S.swap){swapNames(oldNames,S.swap);S.swap=null}
+  const swapping=S.swap;movePill(swapping?null:oldPill);
+  if(swapping){swapNames(oldNames,swapping);S.swap=null}
   if(!RM&&Object.keys(oldTiles).length)document.querySelectorAll(".tile[data-risk]").forEach(t=>{const o=oldTiles[t.dataset.risk];
     if(!o){t.classList.add("new");return}const n=t.getBoundingClientRect(),dx=o.left-n.left,dy=o.top-n.top;if(!dx&&!dy)return;
     t.style.transition="none";t.style.transform=`translate(${dx}px,${dy}px)`;t.offsetWidth;t.style.transition="transform .45s cubic-bezier(.22,1,.36,1)";t.style.transform="";
     t.addEventListener("transitionend",()=>{t.style.transition="";},{once:true})});
   if(S.popKey){const c=document.querySelector(`.chip[data-tog="${S.popKey}"]`);if(c&&!RM)c.classList.add("pop");S.popKey=null}
   if(S.tab==="home"){S[S.site==="promptwise"?"pwHeroDone":"heroDone"]=true}
+  // after a switch the page is shown as-is: its sections count as already seen, so they don't fade in later
+  if(swapping){S.seenSec=S.seenSec||{};S.seenSec[S.site+":"+S.tab]=new Set([...document.querySelectorAll("main .sec")].keys())}
   if(S.tab==="home"||S.site==="promptwise")reveal();
   syncMap();
   if(S.site==="safegenai"&&S.tab==="risks"&&!S.seen&&!document.getElementById("flow").classList.contains("on")){const f=document.getElementById("flow");f.classList.add("fade");f.offsetHeight;S.fstep=0;openFlow(0)}
@@ -264,7 +264,7 @@ document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;const d=t.dataset;
   if(pwClick(t,d))return;
   if(d.soon){soon(t)}
-  else if(d.site){S.swap=d.site;S.site=d.site;S.tab="home";closeSheet();render();scrollTo(0,0)}
+  else if(d.site){S.swap=d.site;S.site=d.site;S.heroDone=S.pwHeroDone=true;S.tab="home";closeSheet();render();scrollTo(0,0)}
   // jump from a SafeGenAI risk to the matching PromptWise section: data-go="site:tab:sectionId"
   else if(d.go){const[s,tb,id]=d.go.split(":");S.site=s;S.tab=tb;closeSheet();render();
     const el=document.getElementById(id);scrollTo({top:el?el.getBoundingClientRect().top+scrollY-headerH()-12:0,behavior:"auto"})}
