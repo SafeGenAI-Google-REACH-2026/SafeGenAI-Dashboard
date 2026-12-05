@@ -12,7 +12,12 @@ const lbl=(arr,k)=>arr.find(a=>a[0]===k)[1];
 
 /* ============ state ============ */
 const params=new URLSearchParams(location.search);
-const S={tab:params.get("tab")==="risks"?"risks":"home",f:{scen:new Set(),aud:new Set()},seen:false,fstep:0,
+// each group's site: its name, logo and tabs, plus the filled button at the end of the tabs
+const SITES={
+  safegenai:{name:"SafeGenAI",logo:()=>LOGO,tabs:[["home","Home"],["risks","Risks"]],cta:`<button class="ckbtn" data-ck aria-haspopup="dialog">Check-up</button>`},
+  promptwise:{name:"PromptWise",logo:()=>PWLOGO,tabs:[["home","Home"],["learn","Learn"],["practice","Practice"]],cta:`<button class="ckbtn" data-pwbuild aria-haspopup="dialog">Builder</button>`}};
+const site0=SITES[params.get("site")]?params.get("site"):"safegenai";
+const S={site:site0,tab:SITES[site0].tabs.some(([k])=>k===params.get("tab"))?params.get("tab"):"home",f:{scen:new Set(),aud:new Set()},seen:false,fstep:0,
   sel:null,map:"pill",mapPrev:"pill",corner:"br",big:false,ck:{step:-1,ans:{},who:null},trustDone:false};
 const match=r=>(!S.f.scen.size||r.scen.some(s=>S.f.scen.has(s)))&&(!S.f.aud.size||r.aud.some(a=>S.f.aud.has(a)));
 const count=()=>RISKS.filter(match).length;
@@ -50,27 +55,29 @@ function movePill(old){const p=document.querySelector(".tpill"),on=document.quer
 addEventListener("resize",()=>movePill(null));
 // the tabs are measured with the fallback font on a first visit; re-measure once Figtree arrives
 if(document.fonts){document.fonts.ready.then(()=>movePill(null));document.fonts.addEventListener("loadingdone",()=>movePill(null))}
-function reveal(){if(RM)return;S.seenSec=S.seenSec||new Set();
+function reveal(){if(RM)return;S.seenSec=S.seenSec||{};const seen=S.seenSec[S.site+":"+S.tab]=S.seenSec[S.site+":"+S.tab]||new Set();
   const secs=[...document.querySelectorAll("main .sec")];
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);e.target.classList.add("in");S.seenSec.add(secs.indexOf(e.target))}),{threshold:.12,rootMargin:"0px 0px -6% 0px"});
-  secs.forEach((x,i)=>{if(S.seenSec.has(i))return;x.classList.add("rv");io.observe(x)})}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);e.target.classList.add("in");seen.add(secs.indexOf(e.target))}),{threshold:.12,rootMargin:"0px 0px -6% 0px"});
+  secs.forEach((x,i)=>{if(seen.has(i))return;x.classList.add("rv");io.observe(x)})}
 function wireHome(){
   const r3=document.getElementById("r3"),rn=document.getElementById("r3nav");
   if(r3&&rn){const rd=[...rn.querySelectorAll(".tdots i")],rb=rn.querySelectorAll(".navb"),w=()=>r3.querySelector(".c").offsetWidth+14;
     const sync=()=>{const i=Math.max(0,Math.min(rd.length-1,Math.round(r3.scrollLeft/w())));rd.forEach((d,k)=>d.classList.toggle("on",k===i));rb[0].disabled=i===0;rb[1].disabled=i===rd.length-1};
     r3.addEventListener("scroll",()=>requestAnimationFrame(sync),{passive:true});rd.forEach((d,k)=>d.onclick=()=>r3.scrollTo({left:k*w(),behavior:RM?"auto":"smooth"}));sync()}
   // team: the bubbles wave, swell, then shrink away; only after they've gone do the cards pop in
+  // each site remembers its own "already played" flags
+  const tk=S.site==="promptwise"?"pwTeamDone":"teamDone";
   const tw=document.querySelector(".teamwrap");
-  if(tw&&!S.teamDone&&!RM){const st=tw.querySelector(".tstack"),tm=tw.querySelector(".team");
-    const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();S.teamDone=true;
+  if(tw&&!S[tk]&&!RM){const st=tw.querySelector(".tstack"),tm=tw.querySelector(".team");
+    const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;io.disconnect();S[tk]=true;
       setTimeout(()=>st.classList.add("wave"),500);             // a beat to breathe, then a wave across the faces
       setTimeout(()=>st.classList.add("swell"),500+1250);       // as the last face lands, swell gently
       setTimeout(()=>st.classList.add("out"),500+1250+420);     // then shrink away, picking up speed
       setTimeout(()=>tm.classList.remove("pre"),500+1250+420+220); // cards start while the last of it fades
       setTimeout(()=>st.classList.add("gone"),500+1250+420+320)},{threshold:.3});io.observe(tw)}
   else if(tw)tw.querySelector(".tstack").classList.add("gone");
-  const tr=document.getElementById("trust");
-  if(tr&&!S.trustDone){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();S.trustDone=true;tr.querySelectorAll(".row").forEach((row,i)=>setTimeout(()=>row.classList.add("done"),350+i*550))}},{threshold:.6});io.observe(tr)}
+  const tr=document.getElementById("trust"),trk=tr&&tr.dataset.k||"trustDone";
+  if(tr&&!S[trk]){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();S[trk]=true;tr.querySelectorAll(".row").forEach((row,i)=>setTimeout(()=>row.classList.add("done"),350+i*550))}},{threshold:.6});io.observe(tr)}
   const tour=document.getElementById("tour");if(!tour)return;
   const cards=[...tour.querySelectorAll(".tcard")],dots=[...tour.querySelectorAll(".tdots i")];let cur=-1;
   const mc=tour.querySelector(".mapcard");let seen=false,bt;
@@ -192,7 +199,7 @@ function openRisk(id){const r=R[id];S.sel=id;
   // keep the one map element alive across risk switches so its dot slides to the new spot
   if(MAP.parentElement!==document.body)document.body.appendChild(MAP);
   openSheet(`<div class="grab"></div><div class="mapslot" id="mapslot"></div><p class="muted small maphint">Tap another dot to switch risks</p><div style="display:flex;gap:12px;align-items:center;margin:4px 0 10px">${ricon(r)}<div><div class="muted small">${band(r)[0]} concern</div><h2 style="margin:0;font-size:26px">${r.name}</h2></div></div>
-  <p style="margin:0 0 8px">${r.plain}</p>${meters(r)}<div class="kv"><div><b>Watch for</b>${r.signs}</div><div><b>What to do</b>${r.act}</div><div><b>Affects most</b>${r.who}</div></div>`,"risk",true);
+  <p style="margin:0 0 8px">${r.plain}</p>${meters(r)}<div class="kv"><div><b>Watch for</b>${r.signs}</div><div><b>What to do</b>${r.act}</div><div><b>Affects most</b>${r.who}</div></div>${r.pw?`<button class="pwlink" data-go="promptwise:${r.pw[0]}">${PWLOGO}<span><small class="muted">On PromptWise</small>${r.pw[1]}</span>${ic("arrow")}</button>`:""}`,"risk",true);
   document.getElementById("mapslot").appendChild(MAP);MAP.removeAttribute("style");MAP.className="m-sheet m-static";
   requestAnimationFrame(setDot);
 }
@@ -215,31 +222,52 @@ function Project(){return `<div class="wrap" style="max-width:900px"><div class=
   <section class="sec"><h2>Paper</h2><div class="slot" style="min-height:160px">Paper PDF + abstract</div></section><section class="sec"><h2>Presentation</h2><div class="slot" style="aspect-ratio:16/9">Slides</div></section>
   <section class="sec"><h2>Outreach</h2><div class="slot" style="min-height:200px">Event photos</div></section></div>`}
 
+/* switching group sites: only the names in the header move; the page itself swaps instantly */
+function swapNames(old,to){if(RM)return;const ease="cubic-bezier(.3,1.25,.45,1)";
+  document.querySelectorAll(".groups [data-key]").forEach(b=>{const o=old[b.dataset.key];if(!o)return;const n=b.getBoundingClientRect();
+    const dx=(o.left+o.width/2)-(n.left+n.width/2),dy=(o.top+o.height/2)-(n.top+n.height/2),sc=o.fs/parseFloat(getComputedStyle(b).fontSize);if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+    // the site you picked arcs over the top into the middle; the one it replaces dips under on its way out
+    const up=b.dataset.key===to,lift=up?-10:6;b.style.zIndex=up?2:1;b.style.position="relative";
+    b.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc})`},{transform:`translate(${dx/2}px,${dy/2+lift}px) scale(${up?1.08:.92})`,offset:.45},{transform:"none"}],{duration:520,easing:ease}).onfinish=()=>{b.style.zIndex="";b.style.position=""}});}
+
 /* ============ render + events ============ */
 function render(){
   const y=scrollY;
   const oldTiles={};document.querySelectorAll(".tile[data-risk]").forEach(t=>oldTiles[t.dataset.risk]=t.getBoundingClientRect());
+  const oldNames={};if(S.swap)document.querySelectorAll(".groups [data-key]").forEach(b=>{const r=b.getBoundingClientRect();oldNames[b.dataset.key]={left:r.left,top:r.top,width:r.width,height:r.height,fs:parseFloat(getComputedStyle(b).fontSize)}});
   const op=document.querySelector(".tpill"),oldPill=op&&op.style.transform?{t:op.style.transform,w:op.style.width}:null;
-  document.getElementById("app").innerHTML=`<header class="top"><div class="topin"><div class="groups"><button class="side" data-soon="SecureData" aria-label="SecureData, coming soon">${ic("lock")}SecureData</button><button class="logo" data-tab="home" aria-label="SafeGenAI home">${LOGO}SafeGenAI</button><button class="side" data-soon="PromptWise" aria-label="PromptWise, coming soon">${ic("lock")}PromptWise</button></div><nav class="tabs" aria-label="Main"><i class="tpill" aria-hidden="true"></i>${[["home","Home"],["risks","Risks"]].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''}>${l}</button>`).join("")}<button class="ckbtn" data-ck aria-haspopup="dialog">Check-up</button></nav></div></header>
-  <main id="main" tabindex="-1">${S.tab==="risks"?Risks():Home()}</main>`;
+  // the open site sits in the middle; the other group sites sit either side
+  const cur=SITES[S.site],other=S.site==="promptwise"?"safegenai":"promptwise";
+  document.getElementById("app").innerHTML=`<header class="top"><div class="topin"><div class="groups"><button class="side" data-key="securedata" data-soon="SecureData" aria-label="SecureData, coming soon">${ic("lock")}SecureData</button><button class="logo" data-key="${S.site}" data-tab="home" aria-label="${cur.name} home">${cur.logo()}${cur.name}</button><button class="side go" data-key="${other}" data-site="${other}">${SITES[other].logo()}${SITES[other].name}</button></div><nav class="tabs" aria-label="Main"><i class="tpill" aria-hidden="true"></i>${cur.tabs.map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}" ${S.tab===k?'aria-current="page"':''}>${l}</button>`).join("")}${cur.cta}</nav></div></header>
+  <main id="main" tabindex="-1">${S.site==="promptwise"?(S.tab==="learn"?PWLearn():S.tab==="practice"?PWPractice():PWHome()):S.tab==="risks"?Risks():Home()}</main>`;
+  document.title=S.site==="promptwise"?"PromptWise":"SafeGenAI";
   scrollTo(0,y);
   
   document.documentElement.style.setProperty("--hh",headerH()+"px");
-  const u=new URL(location);u.searchParams.set("tab",S.tab);history.replaceState(null,"",u);
+  const u=new URL(location);if(S.site==="safegenai")u.searchParams.delete("site");else u.searchParams.set("site",S.site);u.searchParams.set("tab",S.tab);history.replaceState(null,"",u);
   if(S.tab==="home")wireHome();
-  movePill(oldPill);
+  const swapping=S.swap;movePill(swapping?null:oldPill);
+  if(swapping){swapNames(oldNames,swapping);S.swap=null}
   if(!RM&&Object.keys(oldTiles).length)document.querySelectorAll(".tile[data-risk]").forEach(t=>{const o=oldTiles[t.dataset.risk];
     if(!o){t.classList.add("new");return}const n=t.getBoundingClientRect(),dx=o.left-n.left,dy=o.top-n.top;if(!dx&&!dy)return;
     t.style.transition="none";t.style.transform=`translate(${dx}px,${dy}px)`;t.offsetWidth;t.style.transition="transform .45s cubic-bezier(.22,1,.36,1)";t.style.transform="";
     t.addEventListener("transitionend",()=>{t.style.transition="";},{once:true})});
   if(S.popKey){const c=document.querySelector(`.chip[data-tog="${S.popKey}"]`);if(c&&!RM)c.classList.add("pop");S.popKey=null}
-  if(S.tab==="home"){S.heroDone=true;reveal()}
+  if(S.tab==="home"){S[S.site==="promptwise"?"pwHeroDone":"heroDone"]=true}
+  // after a switch the page is shown as-is: its sections count as already seen, so they don't fade in later
+  if(swapping){S.seenSec=S.seenSec||{};S.seenSec[S.site+":"+S.tab]=new Set([...document.querySelectorAll("main .sec")].keys())}
+  if(S.tab==="home"||S.site==="promptwise")reveal();
   syncMap();
-  if(S.tab==="risks"&&!S.seen&&!document.getElementById("flow").classList.contains("on")){const f=document.getElementById("flow");f.classList.add("fade");f.offsetHeight;S.fstep=0;openFlow(0)}
+  if(S.site==="safegenai"&&S.tab==="risks"&&!S.seen&&!document.getElementById("flow").classList.contains("on")){const f=document.getElementById("flow");f.classList.add("fade");f.offsetHeight;S.fstep=0;openFlow(0)}
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(pwClick(t,d))return;
   if(d.soon){soon(t)}
+  else if(d.site){S.swap=d.site;S.site=d.site;S.heroDone=S.pwHeroDone=true;S.tab="home";closeSheet();render();scrollTo(0,0)}
+  // jump from a SafeGenAI risk to the matching PromptWise section: data-go="site:tab:sectionId"
+  else if(d.go){const[s,tb,id]=d.go.split(":");S.site=s;S.tab=tb;closeSheet();render();
+    const el=document.getElementById(id);scrollTo({top:el?el.getBoundingClientRect().top+scrollY-headerH()-12:0,behavior:"auto"})}
   else if(d.tab!==undefined){S.tab=d.tab;closeSheet();render();scrollTo(0,0)}
   else if(d.tstep){const c=[...document.querySelectorAll(".tcard")].findIndex(x=>x.classList.contains("on"));tourGo(c+ +d.tstep)}
   else if(d.risk)openRisk(d.risk);

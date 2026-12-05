@@ -468,3 +468,99 @@ h1[tabindex], h2[tabindex], h3[tabindex]{outline:none}
   .tour{grid-template-columns:360px minmax(0,1fr)}
   .tour .mapcard .sq, .tour.big .mapcard .sq{width:280px!important}
 }
+
+/* ================= PromptWise ================= */
+/* header: the other group site is a real link, so it isn't muted like "coming soon" */
+.groups .side.go{opacity:1!important;color:var(--ink)}
+.groups .side.go svg{width:18px;height:18px}
+/* six skills: same cards as the five rules; on desktop three across, two rows */
+@media (min-width:900px){.r3.r6 .c{grid-column:span 2!important}}
+/* eight faces and the byline don't fit on one phone row, so the line goes under the faces */
+.hero .faces.stack{flex-direction:column;gap:6px}
+@media (min-width:560px){.hero .faces.stack{flex-direction:row;gap:8px}}
+@media (max-width:559px){.part{padding:14px 16px}.parts{gap:10px}}
+/* vague vs clear */
+.pwvs{display:grid;gap:12px;margin-top:18px}
+.pwvs .card{padding:18px 20px}
+.pwvs p{margin:10px 0 0;font-size:18px;font-weight:600}
+@media (min-width:700px){.pwvs{grid-template-columns:1fr 1.4fr}}
+/* parts of a prompt and the three checks */
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.parts.three{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.part{padding:18px;display:flex;flex-direction:column;gap:6px}
+.part b{display:flex;align-items:center;gap:10px;font-size:17px}
+.part .ricon{margin-bottom:6px}
+.part em{font-style:normal;font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
+.pn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#1d2433;flex:none}
+/* mistakes */
+.mist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.mist div{background:var(--surface);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.mist span{font-size:14px}
+/* workshop challenges and surveys */
+.chal{list-style:none;counter-reset:ch;padding:0;margin:18px 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.chal li{counter-increment:ch;background:var(--surface);border-radius:16px;padding:14px 16px 14px 54px;position:relative;display:flex;flex-direction:column;gap:2px}
+.chal li:before{content:counter(ch);position:absolute;left:14px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--brand);font-weight:800;display:grid;place-items:center;font-size:14px}
+.chal span{font-size:14px}
+.survey{padding:20px;display:flex;flex-direction:column;gap:16px;background:var(--soft)}
+.sbtns{display:flex;flex-wrap:wrap;gap:10px}
+.sbtns .btn{flex:1 1 180px}
+@media (min-width:760px){.survey{flex-direction:row;align-items:center;justify-content:space-between}.sbtns{flex:none}.sbtns .btn{flex:none}}
+/* team: eight people, so the pastels go round again */
+.team>div:nth-child(6){--tc:var(--c2)}
+.team>div:nth-child(7){--tc:var(--c5)}
+.team>div:nth-child(8){--tc:var(--c3)}
+/* learn */
+.grit{padding:20px;margin-top:16px}
+.gritrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.gritrow div{background:var(--bg);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.gritrow span{font-size:26px;font-weight:800;color:var(--brand);line-height:1}
+.gritrow small{font-size:13px;line-height:1.4}
+.twocol{display:grid;gap:12px;margin-top:12px}
+@media (min-width:760px){.twocol{grid-template-columns:1fr 1fr}}
+.card.pad{padding:20px}
+.steps2{margin:0;padding-left:22px;display:grid;gap:6px}
+.flag{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.flag:first-of-type{border-top:0}
+.flag .lvl{margin-top:2px}
+.school{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.school div{border-radius:22px;padding:20px;color:#1d2433}
+.school b{font-size:20px}
+.school p{margin:6px 0 0}
+.kv ul.fix{margin:2px 0 0;padding-left:18px}
+/* practice */
+.act{padding:20px;max-width:720px}
+.actnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.actnav .navb{width:40px!important;height:40px!important}
+.quote{background:var(--bg);border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.quote.good{margin-top:16px;font-weight:600}
+.quote p{font-weight:400}
+.act .chip:not(.on){background:var(--bg)}
+.chip.miss{text-decoration:line-through;opacity:.6}
+.chip:disabled{cursor:default}
+.chip.on:disabled{opacity:1}
+.actfoot{margin-top:16px;display:flex;justify-content:flex-end}
+.btn:disabled{opacity:.4;box-shadow:none;cursor:default}
+.scen{font-size:18px;margin:0 0 6px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.yn .opt{text-align:center;background:var(--bg)}
+.yn .opt:disabled:not(.picked){opacity:.5}
+.act .kv{margin-top:14px}
+.act .kv div{background:var(--bg)}
+.reveal{animation:rise .4s cubic-bezier(.22,1,.36,1) both}
+/* prompt builder */
+.bform{display:grid;gap:12px}
+.bform label{display:flex;flex-direction:column;gap:6px}
+.bform textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:2px solid transparent;border-radius:14px;padding:10px 12px;resize:none;min-height:46px;overflow:hidden}
+.bform textarea:focus{border-color:var(--brand);outline:none}
+.bform textarea::placeholder{color:var(--muted);opacity:.75}
+.small svg.i{width:14px;height:14px;vertical-align:-2px}
+.bprev{margin-top:14px;background:var(--soft);border-radius:16px;padding:12px 14px}
+.bprev pre{margin:6px 0 0;white-space:pre-wrap;font:15px/1.5 var(--fb)}
+.sheetfoot>div{display:flex;gap:4px}
+/* from a SafeGenAI risk to PromptWise */
+.pwlink{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:0;border-radius:16px;background:var(--soft);padding:12px 14px;text-align:left;font-weight:700;color:var(--ink)}
+.pwlink>svg:first-child{width:28px;height:28px;flex:none}
+.pwlink span{flex:1;display:flex;flex-direction:column}
+.pwlink small{font-weight:600;font-size:12px}
+.pwlink svg.i{color:var(--brand)}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none!important}}
